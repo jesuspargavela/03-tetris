@@ -262,6 +262,7 @@ function togglePause() {
 }
 
 function loop(ts) {
+  if (gameOver || paused) return;
   const dt = ts - lastTime;
   lastTime = ts;
   dropAccum += dt;
@@ -274,6 +275,9 @@ function loop(ts) {
     }
   }
   draw();
+  // lockPiece() puede haber provocado el Game Over dentro de este mismo frame:
+  // no reprogramar el loop, o la gravedad seguiría apilando piezas.
+  if (gameOver) return;
   animId = requestAnimationFrame(loop);
 }
 
