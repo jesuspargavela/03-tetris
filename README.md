@@ -86,6 +86,10 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
 
+### Tema claro / oscuro
+
+El botón **Modo claro / Modo oscuro** del panel lateral cambia el tema del juego. Por defecto arranca en oscuro y la elección se guarda en `localStorage` (clave `tetris-theme`). Los colores del tema están definidos como variables CSS en `style.css` (`:root` y `[data-theme="light"]`).
+
 ---
 
 ## Cómo funciona
@@ -173,7 +177,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `PALETTES`     | Paleta de piezas por tema (oscuro/claro) | 7 colores por tema    |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
