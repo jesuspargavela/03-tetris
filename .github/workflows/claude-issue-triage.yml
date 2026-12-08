@@ -77,7 +77,15 @@ jobs:
                Si el issue ya tenía labels de tipo/área/prioridad que ya no aplican, quítalas.
                No quites ninguna otra label. Usa solo labels que existan.
             4. Escribe el diagnóstico con la herramienta Write en el archivo `${{ env.TRIAGE_FILE }}`
-               usando exactamente esta estructura en Markdown:
+               usando exactamente esta estructura en Markdown.
+               El archivo se publica tal cual como comentario del issue, así que debe ser
+               GitHub Flavored Markdown válido que GitHub renderice correctamente:
+               - Escribe Markdown directamente, sin envolver el documento en un bloque de código (```).
+               - Encabezados con `##`/`###` y una línea en blanco antes y después de cada encabezado, lista o bloque.
+               - Listas con `-` o `1.`, y listas de tareas con `- [ ]` para los criterios de aceptación.
+               - Código en línea con `backticks` y fragmentos de código en bloques con lenguaje (```js, ```html, ```css).
+               - Tablas GFM solo si aportan claridad, con su fila separadora `|---|`.
+               - Nada de HTML salvo el marcador `<!-- claude-issue-triage -->` de la primera línea.
 
                <!-- claude-issue-triage -->
                ## 🤖 Diagnóstico automático
