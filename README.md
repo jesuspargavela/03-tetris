@@ -42,6 +42,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Power-ups aleatorios** cada 5 líneas (ver más abajo).
 
 ---
 
@@ -85,6 +86,20 @@ Después abre `http://localhost:8000` en el navegador.
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
+
+### Power-ups
+
+Cada **5 líneas** limpiadas, la siguiente pieza es un **bloque especial 1×1** con icono (se ve en la vista previa). Se mueve y se suelta como cualquier pieza; al fijarse, el bloque desaparece y dispara su efecto en la celda donde aterrizó:
+
+| Icono | Power-up | Efecto                                                                                                      |
+| ----- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| 💣    | Bomba    | Destruye el área 3×3 alrededor del punto de aterrizaje.                                                     |
+| ⚡    | Rayo     | Limpia la fila y la columna completas del punto de aterrizaje.                                              |
+| 🎨    | Tinte    | El color más abundante del tablero se convierte en comodines (★). Al completar una línea que contenga un comodín, desaparecen **todos** los comodines. |
+| ⬇     | Gravedad | Compacta cada columna, haciendo caer los bloques para rellenar huecos.                                       |
+| ❄     | Congelar | La pieza deja de caer sola durante 5 segundos (puedes seguir bajándola con `↓` o `Espacio`).                 |
+
+El panel lateral muestra el último power-up activado y la cuenta atrás de **Congelar**.
 
 ### Tema claro / oscuro
 
@@ -180,6 +195,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `PALETTES`     | Paleta de piezas por tema (oscuro/claro) | 7 colores por tema    |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+| `POWERUP_EVERY`| Líneas necesarias por cada power-up      | `5`                   |
+| `FREEZE_MS`    | Duración del power-up Congelar en ms     | `5000`                |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 

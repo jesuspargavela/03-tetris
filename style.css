@@ -131,6 +131,13 @@ body {
   border-radius: 4px;
 }
 
+.powerup-status {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  min-height: 18px;
+}
+
 /* ---- Controles ---- */
 .controls ul {
   list-style: none;

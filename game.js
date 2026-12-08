@@ -14,6 +14,12 @@ const PALETTES = {
     '#e57373', // Z - red
     '#90caf9', // J - pale blue
     '#ffb74d', // L - orange
+    '#f5f5f5', // 8  comodín
+    '#ff7043', // 9  bomba
+    '#fff176', // 10 rayo
+    '#f06292', // 11 tinte
+    '#7986cb', // 12 gravedad
+    '#80deea', // 13 congelar
   ],
   light: [
     null,
@@ -24,8 +30,27 @@ const PALETTES = {
     '#e53935', // Z - red
     '#1e88e5', // J - blue
     '#fb8c00', // L - orange
+    '#9e9e9e', // 8  comodín
+    '#f4511e', // 9  bomba
+    '#fdd835', // 10 rayo
+    '#d81b60', // 11 tinte
+    '#3949ab', // 12 gravedad
+    '#00acc1', // 13 congelar
   ],
 };
+
+// Celdas especiales (indexan también en COLORS)
+const WILD = 8;
+const POWERUP_BASE = 9;
+const POWERUP_EVERY = 5;   // líneas necesarias por cada power-up
+const FREEZE_MS = 5000;
+const POWERUPS = [ // índice = valor de celda - POWERUP_BASE
+  { key: 'bomb',    name: 'Bomba',    icon: '💣' },
+  { key: 'ray',     name: 'Rayo',     icon: '⚡' },
+  { key: 'tint',    name: 'Tinte',    icon: '🎨' },
+  { key: 'gravity', name: 'Gravedad', icon: '⬇' },
+  { key: 'freeze',  name: 'Congelar', icon: '❄' },
+];
 
 const THEME_KEY = 'tetris-theme';
 
@@ -60,8 +85,10 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
+const powerupStatusEl = document.getElementById('powerup-status');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let powerUpsGiven, freezeRemaining;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -71,6 +98,20 @@ function randomPiece() {
   const type = Math.floor(Math.random() * 7) + 1;
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+}
+
+function randomPowerUp() {
+  const powerup = Math.floor(Math.random() * POWERUPS.length);
+  return { type: 0, powerup, shape: [[POWERUP_BASE + powerup]], x: Math.floor(COLS / 2), y: 0 };
+}
+
+// Entrega un power-up por cada POWERUP_EVERY líneas acumuladas
+function makeNext() {
+  if (Math.floor(lines / POWERUP_EVERY) > powerUpsGiven) {
+    powerUpsGiven++;
+    return randomPowerUp();
+  }
+  return randomPiece();
 }
 
 function collide(shape, ox, oy) {
@@ -114,16 +155,67 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+function applyPowerUp(p) {
+  const { x, y } = p;
+  const info = POWERUPS[p.powerup];
+  switch (info.key) {
+    case 'bomb':
+      for (let r = y - 1; r <= y + 1; r++)
+        for (let c = x - 1; c <= x + 1; c++)
+          if (r >= 0 && r < ROWS && c >= 0 && c < COLS) board[r][c] = 0;
+      break;
+    case 'ray':
+      if (y >= 0 && y < ROWS) board[y].fill(0);
+      for (let r = 0; r < ROWS; r++) board[r][x] = 0;
+      break;
+    case 'tint': {
+      const counts = new Array(8).fill(0);
+      for (const row of board)
+        for (const v of row)
+          if (v >= 1 && v <= 7) counts[v]++;
+      let best = 0;
+      for (let t = 1; t <= 7; t++) if (counts[t] > counts[best]) best = t;
+      if (best)
+        for (const row of board)
+          for (let c = 0; c < COLS; c++)
+            if (row[c] === best) row[c] = WILD;
+      break;
+    }
+    case 'gravity':
+      for (let c = 0; c < COLS; c++) {
+        const cells = [];
+        for (let r = ROWS - 1; r >= 0; r--) if (board[r][c]) cells.push(board[r][c]);
+        for (let r = ROWS - 1, i = 0; r >= 0; r--, i++) board[r][c] = cells[i] || 0;
+      }
+      break;
+    case 'freeze':
+      freezeRemaining = FREEZE_MS;
+      break;
+  }
+  setPowerupStatus(`${info.icon} ${info.name}`);
+}
+
+function setPowerupStatus(text) {
+  powerupStatusEl.textContent = text;
+}
+
 function clearLines() {
   let cleared = 0;
+  let hitWild = false;
   for (let r = ROWS - 1; r >= 0; r--) {
     if (board[r].every(v => v !== 0)) {
+      if (board[r].includes(WILD)) hitWild = true;
       board.splice(r, 1);
       board.unshift(new Array(COLS).fill(0));
       cleared++;
       r++;
     }
   }
+  // Completar una línea con comodín hace desaparecer todos los comodines
+  if (hitWild)
+    for (const row of board)
+      for (let c = 0; c < COLS; c++)
+        if (row[c] === WILD) row[c] = 0;
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
@@ -157,14 +249,15 @@ function softDrop() {
 }
 
 function lockPiece() {
-  merge();
+  if (current.powerup !== undefined) applyPowerUp(current);
+  else merge();
   clearLines();
   spawn();
 }
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  next = makeNext();
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -186,6 +279,15 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   // highlight
   context.fillStyle = highlightColor;
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  // icono para comodines y power-ups
+  const icon = colorIndex === WILD ? '★' : POWERUPS[colorIndex - POWERUP_BASE]?.icon;
+  if (icon) {
+    context.fillStyle = '#222';
+    context.font = `${Math.floor(size * 0.6)}px system-ui, sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(icon, x * size + size / 2, y * size + size / 2 + 1);
+  }
   context.globalAlpha = 1;
 }
 
@@ -265,7 +367,16 @@ function loop(ts) {
   if (gameOver || paused) return;
   const dt = ts - lastTime;
   lastTime = ts;
-  dropAccum += dt;
+  if (freezeRemaining > 0) {
+    // Congelar: sin gravedad mientras dure (la pausa no consume tiempo)
+    freezeRemaining = Math.max(0, freezeRemaining - dt);
+    dropAccum = 0;
+    setPowerupStatus(freezeRemaining > 0
+      ? `❄ Congelado ${(freezeRemaining / 1000).toFixed(1)}s`
+      : '—');
+  } else {
+    dropAccum += dt;
+  }
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
@@ -290,6 +401,9 @@ function init() {
   gameOver = false;
   dropInterval = 1000;
   dropAccum = 0;
+  powerUpsGiven = 0;
+  freezeRemaining = 0;
+  setPowerupStatus('—');
   lastTime = performance.now();
   next = randomPiece();
   spawn();

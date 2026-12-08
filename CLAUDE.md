@@ -27,6 +27,7 @@ Three files: `index.html` (DOM: `#board` canvas, side panel with `#score`/`#line
 - **`collide(shape, ox, oy)`** is the single collision check used for movement, rotation, gravity, ghost projection (`ghostY`) and game-over detection. Cells with `y < 0` are allowed.
 - **Lock flow**: `lockPiece()` → `merge()` → `clearLines()` (updates lines/score/level/`dropInterval`) → `spawn()` (promotes `next`, generates a new one, calls `endGame()` if the new piece collides, redraws the preview).
 - **Loop**: `requestAnimationFrame`-driven `loop(ts)` accumulates `dt` into `dropAccum` and applies gravity when it exceeds `dropInterval`; it redraws the whole board every frame. Pause/game over stop the loop via `cancelAnimationFrame(animId)`; resuming restarts it.
+- **Power-ups**: cell value `8` (`WILD`) is a wildcard and `9–13` are power-up cells (`POWERUP_BASE + index` into `POWERUPS`); all have entries in both `PALETTES`, and `drawBlock` overlays their icon. `spawn()` gets the next piece from `makeNext()`, which returns a 1×1 power-up piece (`{ type: 0, powerup, shape: [[9+i]] }`) once per `POWERUP_EVERY` lines (tracked by `powerUpsGiven`). `lockPiece()` calls `applyPowerUp()` instead of `merge()` for those (the block is consumed). `clearLines()` wipes every `WILD` if a cleared row contained one. Freeze sets `freezeRemaining`, which `loop()` decrements by `dt` while suppressing gravity.
 - **Input**: a single `keydown` listener; all actions except `P` are ignored while `paused` or `gameOver`.
 
 ## Gotchas
