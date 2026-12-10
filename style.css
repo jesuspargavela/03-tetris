@@ -326,7 +326,26 @@ kbd {
   border-color: var(--accent);
 }
 
+/* ---- Selector de skin ---- */
+#skin-select {
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  width: 100%;
+}
+
+#skin-select:hover {
+  border-color: var(--accent);
+}
+
 #theme-toggle:focus-visible,
+#skin-select:focus-visible,
 .menu-btn:focus-visible,
 .menu-level select:focus-visible {
   outline: 2px solid var(--accent);
