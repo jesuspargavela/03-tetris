@@ -49,6 +49,11 @@
         </div>
 
         <div class="panel-section">
+          <label class="label" for="skin-select">SKIN</label>
+          <select id="skin-select" aria-label="Skin"></select>
+        </div>
+
+        <div class="panel-section">
           <button id="theme-toggle" type="button" aria-pressed="false">Modo claro</button>
         </div>
       </aside>
@@ -80,6 +85,11 @@
   </div>
   </main>
 
+  <!-- Skins: cada archivo registra su skin en window.TETRIS_SKINS antes de game.js -->
+  <script src="skins/retro.js"></script>
+  <script src="skins/neon.js"></script>
+  <script src="skins/pastel.js"></script>
+  <script src="skins/pixel.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

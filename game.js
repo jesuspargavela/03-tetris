@@ -4,39 +4,24 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const PALETTES = {
-  dark: [
-    null,
-    '#4dd0e1', // I - cyan
-    '#ffd54f', // O - yellow
-    '#ba68c8', // T - purple
-    '#81c784', // S - green
-    '#e57373', // Z - red
-    '#90caf9', // J - pale blue
-    '#ffb74d', // L - orange
-    '#f5f5f5', // 8  comodín
-    '#ff7043', // 9  bomba
-    '#fff176', // 10 rayo
-    '#f06292', // 11 tinte
-    '#7986cb', // 12 gravedad
-    '#80deea', // 13 congelar
-  ],
-  light: [
-    null,
-    '#00acc1', // I - cyan
-    '#f9a825', // O - yellow
-    '#8e24aa', // T - purple
-    '#43a047', // S - green
-    '#e53935', // Z - red
-    '#1e88e5', // J - blue
-    '#fb8c00', // L - orange
-    '#9e9e9e', // 8  comodín
-    '#f4511e', // 9  bomba
-    '#fdd835', // 10 rayo
-    '#d81b60', // 11 tinte
-    '#3949ab', // 12 gravedad
-    '#00acc1', // 13 congelar
-  ],
+// Skin de emergencia por si no se ha cargado ningún archivo de skins/:
+// el juego nunca debe quedarse sin colores ni función de dibujo.
+const FALLBACK_SKINS = {
+  retro: {
+    name: 'Retro',
+    order: 1,
+    palettes: {
+      dark: [null, '#4dd0e1', '#ffd54f', '#ba68c8', '#81c784', '#e57373', '#90caf9', '#ffb74d',
+        '#f5f5f5', '#ff7043', '#fff176', '#f06292', '#7986cb', '#80deea'],
+    },
+    board: { dark: { bg: null, grid: null } },
+    drawBlock(context, px, py, size, color) {
+      context.save();
+      context.fillStyle = color;
+      context.fillRect(px + 1, py + 1, size - 2, size - 2);
+      context.restore();
+    },
+  },
 };
 
 // Celdas especiales (indexan también en COLORS)
@@ -55,12 +40,18 @@ const POWERUPS = [ // índice = valor de celda - POWERUP_BASE
 const THEME_KEY = 'tetris-theme';
 const START_LEVEL_KEY = 'tetris-start-level';
 const MAX_START_LEVEL = 15;
+const SKIN_KEY = 'tetris-skin';
+const DEFAULT_SKIN = 'retro';
 
-// Colores dependientes del tema (se recalculan en applyTheme)
-let COLORS = PALETTES.dark;
+// Skin activa (se fija en applySkin) y colores dependientes de skin + tema
+// (se recalculan en refreshSkinColors, llamado desde applySkin y applyTheme)
+let skinKey = DEFAULT_SKIN;
+let skin = FALLBACK_SKINS.retro;
+let COLORS = skin.palettes.dark;
 let gridColor = '#22222e';
 let highlightColor = 'rgba(255,255,255,0.12)';
 let ghostAlpha = 0.2;
+let boardBg = null; // null = transparente (se ve el fondo CSS del canvas)
 
 const PIECES = [
   null,
@@ -91,6 +82,7 @@ const controlsBtn = document.getElementById('controls-btn');
 const menuControls = document.getElementById('menu-controls');
 const startLevelSelect = document.getElementById('start-level');
 const themeBtn = document.getElementById('theme-toggle');
+const skinSelect = document.getElementById('skin-select');
 const powerupStatusEl = document.getElementById('powerup-status');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
@@ -286,13 +278,9 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = highlightColor;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  // el cuerpo del bloque lo dibuja la skin activa
+  skin.drawBlock(context, x * size, y * size, size, COLORS[colorIndex], colorIndex);
   // icono para comodines y power-ups
   const icon = colorIndex === WILD ? '★' : POWERUPS[colorIndex - POWERUP_BASE]?.icon;
   if (icon) {
@@ -322,8 +310,17 @@ function drawGrid() {
   }
 }
 
+function clearCanvas(context, target) {
+  if (boardBg) {
+    context.fillStyle = boardBg;
+    context.fillRect(0, 0, target.width, target.height);
+  } else {
+    context.clearRect(0, 0, target.width, target.height);
+  }
+}
+
 function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  clearCanvas(ctx, canvas);
   drawGrid();
 
   // board
@@ -346,7 +343,7 @@ function draw() {
 
 function drawNext() {
   const NB = 30;
-  nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  clearCanvas(nextCtx, nextCanvas);
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
@@ -471,6 +468,8 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (suppressedKeys.has(e.code)) return;
+  // Con el selector de skin enfocado las teclas son para el <select>
+  if (e.target === skinSelect) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -522,29 +521,92 @@ function applyTheme(theme, persist) {
   themeBtn.setAttribute('aria-pressed', String(isLight));
 
   const css = getComputedStyle(document.documentElement);
-  COLORS = PALETTES[theme];
-  gridColor = css.getPropertyValue('--grid').trim() || gridColor;
   highlightColor = css.getPropertyValue('--block-highlight').trim() || highlightColor;
-  ghostAlpha = parseFloat(css.getPropertyValue('--ghost-alpha')) || ghostAlpha;
+  // Los colores del tablero los decide la skin activa para el tema nuevo
+  refreshSkinColors();
 
   if (persist) {
     try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* almacenamiento no disponible */ }
   }
 
-  // Repinta aunque el loop esté detenido (pausa / game over)
+  redrawStatic();
+}
+
+// Repinta aunque el loop esté detenido (pausa / game over)
+function redrawStatic() {
   if (current && next) {
     draw();
     drawNext();
   }
 }
 
+// ---- Skins ----
+function skinRegistry() {
+  const reg = window.TETRIS_SKINS;
+  return reg && Object.keys(reg).length ? reg : FALLBACK_SKINS;
+}
+
+function sortedSkinKeys() {
+  const reg = skinRegistry();
+  return Object.keys(reg).sort((a, b) => (reg[a].order ?? 99) - (reg[b].order ?? 99));
+}
+
+// Recalcula paleta, fondo, rejilla y opacidad del fantasma para skin + tema actuales
+function refreshSkinColors() {
+  const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+  const css = getComputedStyle(document.documentElement);
+  const palettes = skin.palettes || {};
+  COLORS = palettes[theme] || palettes.dark || FALLBACK_SKINS.retro.palettes.dark;
+  const boards = skin.board || {};
+  const cfg = boards[theme] || boards.dark || {};
+  boardBg = cfg.bg || null;
+  gridColor = cfg.grid || css.getPropertyValue('--grid').trim() || '#22222e';
+  ghostAlpha = typeof cfg.ghostAlpha === 'number'
+    ? cfg.ghostAlpha
+    : parseFloat(css.getPropertyValue('--ghost-alpha')) || 0.2;
+}
+
+function applySkin(key, persist) {
+  const reg = skinRegistry();
+  if (!Object.prototype.hasOwnProperty.call(reg, key)) {
+    key = reg[DEFAULT_SKIN] ? DEFAULT_SKIN : sortedSkinKeys()[0];
+  }
+  skinKey = key;
+  skin = reg[key];
+  document.documentElement.dataset.skin = key;
+  skinSelect.value = key;
+  refreshSkinColors();
+
+  if (persist) {
+    try { localStorage.setItem(SKIN_KEY, key); } catch (e) { /* almacenamiento no disponible */ }
+  }
+
+  redrawStatic();
+}
+
+for (const key of sortedSkinKeys()) {
+  const opt = document.createElement('option');
+  opt.value = key;
+  opt.textContent = skinRegistry()[key].name || key;
+  skinSelect.appendChild(opt);
+}
+
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value, true);
+  skinSelect.blur(); // devuelve las flechas / Space al juego
+});
+
 themeBtn.addEventListener('click', () => {
   applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light', true);
   themeBtn.blur(); // evita que Space (caída) active el botón
 });
 
+let savedSkin = DEFAULT_SKIN;
+try { savedSkin = localStorage.getItem(SKIN_KEY) || DEFAULT_SKIN; } catch (e) { /* ignorar */ }
+applySkin(savedSkin, false);
+
 let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) { /* ignorar */ }
-applyTheme(savedTheme, false);
+applyTheme(savedTheme, false); // recalcula también los colores de la skin para el tema
 
 init();
