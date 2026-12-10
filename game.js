@@ -53,6 +53,8 @@ const POWERUPS = [ // índice = valor de celda - POWERUP_BASE
 ];
 
 const THEME_KEY = 'tetris-theme';
+const START_LEVEL_KEY = 'tetris-start-level';
+const MAX_START_LEVEL = 15;
 
 // Colores dependientes del tema (se recalculan en applyTheme)
 let COLORS = PALETTES.dark;
@@ -84,11 +86,23 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const resumeBtn = document.getElementById('resume-btn');
+const controlsBtn = document.getElementById('controls-btn');
+const menuControls = document.getElementById('menu-controls');
+const startLevelSelect = document.getElementById('start-level');
 const themeBtn = document.getElementById('theme-toggle');
 const powerupStatusEl = document.getElementById('powerup-status');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let powerUpsGiven, freezeRemaining;
+let startLevel = 1;
+// Teclas pulsadas con el menú abierto: se ignoran hasta soltarlas para que
+// una tecla mantenida no mueva la pieza al volver al juego.
+const suppressedKeys = new Set();
+
+function speedFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -219,8 +233,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = startLevel + Math.floor(lines / 10);
+    dropInterval = speedFor(level);
     updateHUD();
   }
 }
@@ -346,20 +360,51 @@ function endGame() {
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  overlay.classList.add('game-over');
   overlay.classList.remove('hidden');
+  restartBtn.focus();
+}
+
+function showControls(show) {
+  menuControls.classList.toggle('hidden', !show);
+  controlsBtn.setAttribute('aria-expanded', String(show));
+  controlsBtn.textContent = show ? 'Ocultar controles' : 'Ver controles';
+}
+
+function pause() {
+  if (gameOver || paused) return;
+  paused = true;
+  cancelAnimationFrame(animId);
+  overlayTitle.textContent = 'PAUSA';
+  overlayScore.textContent = '';
+  showControls(false);
+  overlay.classList.remove('game-over');
+  overlay.classList.remove('hidden');
+  resumeBtn.focus();
+}
+
+function resume() {
+  if (gameOver || !paused) return;
+  paused = false;
+  overlay.classList.add('hidden');
+  // Quitar el foco del menú: si no, Space/Enter activarían un botón oculto
+  if (overlay.contains(document.activeElement)) document.activeElement.blur();
+  cancelAnimationFrame(animId);
+  lastTime = performance.now();
+  animId = requestAnimationFrame(loop);
 }
 
 function togglePause() {
-  if (gameOver) return;
-  paused = !paused;
-  if (!paused) {
-    lastTime = performance.now();
-    loop(lastTime);
-  } else {
-    cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+  if (paused) resume();
+  else pause();
+}
+
+function setStartLevel(value, persist) {
+  const n = parseInt(value, 10);
+  startLevel = n >= 1 && n <= MAX_START_LEVEL ? n : 1;
+  startLevelSelect.value = String(startLevel);
+  if (persist) {
+    try { localStorage.setItem(START_LEVEL_KEY, String(startLevel)); } catch (e) { /* almacenamiento no disponible */ }
   }
 }
 
@@ -396,10 +441,10 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = speedFor(level);
   dropAccum = 0;
   powerUpsGiven = 0;
   freezeRemaining = 0;
@@ -409,13 +454,23 @@ function init() {
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  overlay.classList.remove('game-over');
+  if (overlay.contains(document.activeElement)) document.activeElement.blur();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat) togglePause();
+    return;
+  }
+  // Menú abierto o partida terminada: las teclas son para el menú, no para el juego
+  if (paused || gameOver) {
+    suppressedKeys.add(e.code);
+    return;
+  }
+  if (suppressedKeys.has(e.code)) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -438,7 +493,26 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
+document.addEventListener('keyup', e => suppressedKeys.delete(e.code));
+// Si la ventana pierde el foco no llegan los keyup: no dejar teclas bloqueadas
+window.addEventListener('blur', () => suppressedKeys.clear());
+
 restartBtn.addEventListener('click', init);
+resumeBtn.addEventListener('click', resume);
+controlsBtn.addEventListener('click', () => {
+  showControls(menuControls.classList.contains('hidden'));
+});
+startLevelSelect.addEventListener('change', () => setStartLevel(startLevelSelect.value, true));
+
+for (let n = 1; n <= MAX_START_LEVEL; n++) {
+  const opt = document.createElement('option');
+  opt.value = String(n);
+  opt.textContent = String(n);
+  startLevelSelect.appendChild(opt);
+}
+let savedStartLevel = 1;
+try { savedStartLevel = localStorage.getItem(START_LEVEL_KEY) || 1; } catch (e) { /* ignorar */ }
+setStartLevel(savedStartLevel, false);
 
 function applyTheme(theme, persist) {
   if (theme !== 'light') theme = 'dark';
