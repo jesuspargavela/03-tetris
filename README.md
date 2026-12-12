@@ -42,6 +42,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Tabla de récords** local: top 5 con nombre, mejor combo y líneas máximas.
 - **Power-ups aleatorios** cada 5 líneas (ver más abajo).
 
 ---
@@ -101,6 +102,16 @@ Cada **5 líneas** limpiadas, la siguiente pieza es un **bloque especial 1×1** 
 
 El panel lateral muestra el último power-up activado y la cuenta atrás de **Congelar**.
 
+### Tabla de récords
+
+Al abrir el juego aparece una **pantalla de inicio** con la tabla de récords y el botón **Jugar**. La misma tabla se muestra en el overlay de **Game Over**.
+
+- Se guardan las **5 mejores puntuaciones** con el nombre del jugador. Si tu puntuación entra en el top, aparece un campo para escribir tu nombre (se propone el último usado) y tu fila se resalta en la tabla. Si no pulsas **Guardar**, el récord se queda con el nombre propuesto.
+- Debajo de la tabla se muestran el **mejor combo** (piezas seguidas que completan al menos una línea) y las **líneas máximas** conseguidas en una partida; una ★ indica que la última partida acaba de batirlos.
+- **Borrar récords** vacía la tabla tras pedir confirmación.
+
+Todo se guarda en `localStorage` bajo la clave `tetris-records`.
+
 ### Tema claro / oscuro
 
 El botón **Modo claro / Modo oscuro** del panel lateral cambia el tema del juego. Por defecto arranca en oscuro y la elección se guarda en `localStorage` (clave `tetris-theme`). Los colores del tema están definidos como variables CSS en `style.css` (`:root` y `[data-theme="light"]`).
@@ -117,7 +128,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para la pantalla de inicio y los estados **PAUSA** y **GAME OVER**, con la tabla de récords.
 
 ### 2. `style.css`
 
@@ -155,7 +166,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Al cargar la página no empieza la partida: `showStart()` muestra la pantalla de inicio y el botón **Jugar** llama a `init()`. Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()`, que registra la partida en los récords (`registerGame()`) y muestra el overlay de **Game Over**.
 
 ---
 
