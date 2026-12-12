@@ -246,6 +246,187 @@ kbd {
   background: var(--accent-hover);
 }
 
+/* Pantalla de inicio: no hay partida que reanudar; "Jugar" es la acción principal */
+.overlay.start #resume-btn {
+  display: none;
+}
+
+.overlay.start #restart-btn {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+#overlay-stats {
+  font-size: 12px;
+  color: var(--controls-text);
+}
+
+#overlay-stats:empty {
+  display: none;
+}
+
+/* ---- Récords ---- */
+/* Solo en la pantalla de inicio y en Game Over, no en la pausa */
+.overlay:not(.start):not(.game-over) .records {
+  display: none;
+}
+
+.records {
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.records-title {
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.records-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.records-table td {
+  padding: 3px 4px;
+}
+
+.records-table .rank {
+  width: 22px;
+  color: var(--muted);
+  font-weight: 700;
+  text-align: left;
+}
+
+.records-table .name {
+  text-align: left;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.records-table .pts {
+  text-align: right;
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* Puntuación de la partida que acaba de terminar */
+.records-table tr.current td {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.records-table tr.current td:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.records-table tr.current td:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.records-empty {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 4px 0;
+}
+
+.records-empty.hidden {
+  display: none;
+}
+
+.records-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--controls-text);
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+
+.records-stats b {
+  color: var(--accent);
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.records-stats .new b::after {
+  content: ' ★';
+  color: var(--danger);
+}
+
+.link-btn {
+  align-self: center;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.link-btn:hover:not(:disabled) {
+  color: var(--danger);
+}
+
+.link-btn:disabled {
+  cursor: default;
+  opacity: 0.5;
+  text-decoration: none;
+}
+
+/* ---- Nombre para el récord ---- */
+.record-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 240px;
+}
+
+.record-form.hidden {
+  display: none;
+}
+
+.record-form label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.record-form-row {
+  display: flex;
+  gap: 6px;
+}
+
+.record-form input {
+  flex: 1;
+  min-width: 0;
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-family: inherit;
+  user-select: text;
+}
+
+.record-form .menu-btn {
+  padding: 8px 12px;
+}
+
 /* En Game Over no hay partida que reanudar ni menú de controles */
 .overlay.game-over #resume-btn,
 .overlay.game-over #controls-btn,
@@ -347,6 +528,8 @@ kbd {
 #theme-toggle:focus-visible,
 #skin-select:focus-visible,
 .menu-btn:focus-visible,
+.link-btn:focus-visible,
+.record-form input:focus-visible,
 .menu-level select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

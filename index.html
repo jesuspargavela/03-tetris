@@ -63,6 +63,28 @@
       <div class="overlay-box" role="dialog" aria-labelledby="overlay-title">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <p id="overlay-stats"></p>
+
+        <form id="record-form" class="record-form hidden" autocomplete="off">
+          <label id="record-form-label" for="record-name">¡Entraste en el top 5!</label>
+          <div class="record-form-row">
+            <input id="record-name" type="text" maxlength="12" spellcheck="false" placeholder="Tu nombre" />
+            <button type="submit" class="menu-btn primary">Guardar</button>
+          </div>
+        </form>
+
+        <section class="records" aria-labelledby="records-title">
+          <h2 id="records-title" class="records-title">RÉCORDS</h2>
+          <table class="records-table">
+            <tbody id="records-body"></tbody>
+          </table>
+          <p id="records-empty" class="records-empty">Aún no hay récords</p>
+          <div class="records-stats">
+            <span id="best-combo-stat">Mejor combo <b id="best-combo">—</b></span>
+            <span id="max-lines-stat">Líneas máx. <b id="max-lines">—</b></span>
+          </div>
+          <button id="reset-records-btn" class="link-btn" type="button">Borrar récords</button>
+        </section>
         <div class="menu">
           <button id="resume-btn" class="menu-btn primary" type="button">Reanudar</button>
           <button id="restart-btn" class="menu-btn" type="button">Reiniciar</button>
